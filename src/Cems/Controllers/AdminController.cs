@@ -56,7 +56,7 @@ public class AdminController(CampusDb db, UserManager<CampusUser> users, EventWo
         if (grant is null)
             return BadRequest();
 
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var user = await users.FindByIdAsync(id);
         if (user is null)
             return NotFound();
@@ -91,7 +91,7 @@ public class AdminController(CampusDb db, UserManager<CampusUser> users, EventWo
     [HttpPost]
     public async Task<IActionResult> Categories(int? id, [Bind(Prefix = "Form")] CategoryInput input)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var existing = id is null ? null : await db.Categories.FindAsync(id.Value);
         if (id.HasValue && existing is null)
             return NotFound();
@@ -120,7 +120,7 @@ public class AdminController(CampusDb db, UserManager<CampusUser> users, EventWo
     [HttpPost]
     public async Task<IActionResult> DeleteCategory(int id)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var category = await db.Categories.FindAsync(id);
         if (category is null)
             return NotFound();

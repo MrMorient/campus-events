@@ -15,7 +15,7 @@ Campus__Demo=true dotnet run --project src/Cems
 
 Open [http://localhost:3000](http://localhost:3000). In PowerShell, set `$env:Campus__Demo = 'true'` before running the last command without the inline environment assignment.
 
-The application applies the committed EF Core migrations on startup. The default SQLite database and Data Protection keys live in `src/Cems/App_Data`. Set `Campus__DataDirectory` to an absolute writable path to use a different database and key directory. To check for model changes, run `dotnet tool restore` and `dotnet ef migrations has-pending-model-changes --project src/Cems`. Keep the database and keys on persistent private storage and back them up together.
+The application applies the committed EF Core migrations on startup. The default SQLite database and Data Protection keys live in `src/Cems/App_Data`. Set `Campus__DataDirectory` to an absolute writable path to use a different database and key directory. To check for model changes, run `dotnet tool restore` and `dotnet ef migrations has-pending-model-changes --project src/Cems --context CampusDb`. Keep the database and keys on persistent private storage and back them up together.
 
 ### Sample accounts
 
@@ -30,51 +30,63 @@ Set `Campus__Demo=true` in Development on a fresh database to populate sample ev
 
 `Volunteer Fair` starts with a single available place. `Climate Forum` is a draft owned by the second organizer. Use a separate browser session or sign out when switching users.
 
-## Deploy with Vercel
+## Deploy free on MonsterASP.NET
 
-Vercel serves the public URL and rewrites requests to the HTTPS origin that runs ASP.NET Core. The included Render blueprint is one way to host the Docker container and its persistent SQLite disk. Vercel rewrites carry the browser through the existing MVC workflows, including forms, cookies, and same-site redirects. The origin stores the database and Data Protection keys on the disk. Run one origin instance with a local physical disk for SQLite write serialization.
+MonsterASP.NET's free plan provides a .NET website and hosted SQL Server database. SQLite remains the default for local development. The production deployment passes the hosted SQL Server connection string, so user accounts, events, registrations, and Data Protection keys persist in that database. Use a fresh database for the initial deployment. The sample data from your local SQLite database stays on your computer.
 
-**Deployment URL** · Add the verified Vercel production URL here once the release is live.
+**Deployment URL** · Add your verified public URL here after the CD job succeeds.
 
-1. Push the source to your GitHub repository with `main` as the default branch. In Render, create a Blueprint from the repository using `render.yaml`. It specifies a paid web service with a 1 GB disk. The origin must be reachable from Vercel over HTTPS.
-2. In Render, supply a fresh `Campus__AdminEmail` and strong `Campus__AdminPassword` as secret environment values. On first boot the app creates that Administrator if the email is unused. After verifying the account, remove the bootstrap password setting. In production, use Admin → Organizer access to grant Organizer to real accounts. A role change takes effect on the user’s next request and they sign in again.
-3. Wait for `https://<your-render-service>.onrender.com/healthz` to return `ok`. The blueprint enables ASP.NET Core forwarded headers for Render’s HTTPS ingress. On another host, keep public HTTPS enabled and set forwarded-protocol handling according to its ingress configuration. Persist `/var/lib/cems` (or set `Campus__DataDirectory` to your persistent volume).
-4. Create or use a Vercel project with framework preset **Other**, root directory `.`, output directory `public` (defined in the generated configuration), and an empty build command. Deploy the `deploy/vercel` folder as the project source. Use CLI or Actions deployments for this project so they include the generated rewrites.
+1. Create a Free website in the [MonsterASP.NET Control Panel](https://admin.monsterasp.net/). Select .NET 10 and keep the default **32-bit (x86)** app pool. Copy the website's HTTPS address.
+2. In **Databases**, create one **Microsoft SQL Server** database. Open its detail page, find **Connection Strings**, and copy the **ASP.NET / ADO.NET** connection string with the database password. Use this value for the GitHub secret named `CEMS_SQL_CONNECTION`. [Database connection guide](https://help.monsterasp.net/databases/mssql/connection-string)
+3. In **Websites**, select your website, open **Deploy**, then enable **WebDeploy** in the **Visual Studio access** card. That card shows the **Server**, **Site**, **Login**, and **Password** values. [Web Deploy configuration guide](https://help.monsterasp.net/websites/deploy/visual-studio)
+4. In your GitHub repository, open **Settings → Environments → production**. Create the `production` environment if needed. Use **Add environment secret** for secrets and **Add environment variable** for variables. When setting an Administrator password, use at least 10 characters with uppercase and lowercase letters, a digit, and a symbol.
 
-For a manual Vercel release, run the following with Node.js 24 from the repository root. Use the CLI to link the folder to your Vercel project when prompted.
+| Kind | Name | Value |
+|---|---|---|
+| Variable | `CEMS_ORIGIN_URL` | The MonsterASP.NET public HTTPS address, such as `https://my-site.runasp.net`. |
+| Variable | `CEMS_ADMIN_EMAIL` | The email for the first Administrator. |
+| Secret | `CEMS_ADMIN_PASSWORD` | The first Administrator's password. |
+| Secret | `CEMS_SQL_CONNECTION` | The hosted SQL Server connection string, with password. |
+| Secret | `SERVER_COMPUTER_NAME` | **Server** from the WebDeploy card, such as `https://site123.example.net:8172`. |
+| Secret | `WEBSITE_NAME` | **Site** from the WebDeploy card. |
+| Secret | `SERVER_USERNAME` | **Login** from the WebDeploy card. |
+| Secret | `SERVER_PASSWORD` | **Password** from the WebDeploy card. |
 
-```sh
-CEMS_ORIGIN_URL=https://your-origin.onrender.com node deploy/vercel/configure.mjs
+5. Go to **Actions → CI → Run workflow** and select `main`. When CI passes, **CD** deploys the checked revision using Web Deploy. Follow the new run in **Actions → CD**. The workflow runs both SQLite and SQL Server tests before CD.
+6. Open the MonsterASP.NET URL with `/healthz` appended. Expect `ok`. Open the home page, sign in with your Administrator account, and create a participant account for testing. In **Admin → Organizer access**, grant Organizer membership to the account that will publish events. Sign in again with that account and create and publish a future event. Register for the event with a participant account.
+
+After confirming the first Administrator can sign in, remove both `CEMS_ADMIN_EMAIL` and `CEMS_ADMIN_PASSWORD` from the GitHub environment when you no longer need bootstrap. The Administrator account stays in the database. Use the public URL for the capstone demos and update the Deployment URL above.
+
+### Optional Vercel public URL
+
+The MonsterASP.NET address can serve the whole application. To use a Vercel URL, set up a Vercel **Other** project and deploy the `deploy/vercel` folder. From the repository root, use Node.js 24 to generate its rewrite configuration. On Windows PowerShell:
+
+```powershell
+$env:CEMS_ORIGIN_URL = "https://your-site.runasp.net"
+node deploy/vercel/configure.mjs
 cd deploy/vercel
 npx --yes vercel@69.0.0 deploy --prod
 ```
 
-Verify the Vercel URL itself serves `/healthz`, `/Events`, and `/Account/Login`. Through that URL, create a participant, sign in, and register for a test event. Confirm that the browser stays on the Vercel host throughout and that the registration persists after a restart.
+On macOS or Linux, replace the first line with `export CEMS_ORIGIN_URL="https://your-site.runasp.net"`. Use the current directory as the Vercel project root and sign in if prompted. Verify that `/healthz`, sign-in, and registration all work through the Vercel URL. The browser should stay on that hostname.
 
-### GitHub Actions
-
-`CI` restores, builds, and tests for pull requests, pushes to `main`, and manual runs. `CD` runs after a successful trusted `main` CI run. It asks Render to release the tested commit, waits for health, deploys the Vercel configuration, then checks the public endpoint.
-
-Create a GitHub Actions environment named `production` and enter the following values there. Use the Vercel team/project that owns the intended production domain.
+To add Vercel to the GitHub CD job, set these additional values in the same GitHub `production` environment. Leave `CEMS_PUBLIC_URL` unset to deploy only to MonsterASP.NET.
 
 | Kind | Name | Value |
 |---|---|---|
-| Variable | `CEMS_ORIGIN_URL` | Render HTTPS origin, with no path |
-| Variable | `CEMS_PUBLIC_URL` | Vercel production URL, with no path |
-| Variable | `RENDER_SERVICE_ID` | Render Docker web service ID |
-| Variable | `VERCEL_ORG_ID` | Vercel account or team ID |
-| Variable | `VERCEL_PROJECT_ID` | Vercel project ID |
-| Secret | `RENDER_API_KEY` | Render API credential with deploy access |
-| Secret | `VERCEL_TOKEN` | Vercel token with deploy access |
+| Variable | `CEMS_PUBLIC_URL` | The Vercel production URL, for example `https://campus-events.vercel.app`. |
+| Variable | `VERCEL_ORG_ID` | Vercel account or team ID. |
+| Variable | `VERCEL_PROJECT_ID` | Vercel project ID. |
+| Secret | `VERCEL_TOKEN` | Vercel token allowed to deploy to this project. |
 
 ## Design and verification
 
 - `EventsController` and the catalog view query upcoming Published events in the database, with title/location search, category filters, stable date/ID ordering and bounded pagination.
 - `AccountController` uses ASP.NET Core Identity for accounts, passwords and sign-in. The cookie is checked against the user’s security stamp on each authenticated request.
-- `EventWorkflows` runs registration and lifecycle mutations in immediate SQLite transactions. The write lock protects the availability calculation, duplicate check, insert and commit as one operation. The composite registration primary key provides a second duplicate guard.
+- `EventWorkflows` runs registration and lifecycle mutations in immediate SQLite transactions. SQL Server uses a transaction-owned application lock for the same write boundary. The lock protects the availability calculation, duplicate check, insert and commit as one operation. The composite registration primary key provides a second duplicate guard.
 - `OrganizerController` scopes event mutations to the owner and enforces capacity after existing registrations. Its roster allows cross-owner reads for an Organizer who also has Administrator membership. Ordinary Organizers requesting foreign drafts receive HTTP 404.
 - `AdminController` manages categories, organizer access, and cross-owner oversight. `RTM.MD` maps the SRS to implementation and verification.
 
-The capstone’s public GitHub link, incremental lesson history, live Actions/deployment evidence, and two student-recorded videos are separate submission items. The SRS calls for instructor approval of the hosting environment. Confirm that your instructor accepts the Render origin and Vercel public URL for your submission.
+The capstone’s public GitHub link, incremental lesson history, live Actions/deployment evidence, and two student-recorded videos are separate submission items. The SRS calls for instructor approval of the hosting environment. Confirm that your instructor accepts the hosting provider and public URL for your submission.
 
 Campus, workshop, performance, community, academic, and sports photography is from [Unsplash](https://unsplash.com/license). Font notices are included in `wwwroot/fonts`.

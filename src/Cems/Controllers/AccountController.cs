@@ -41,7 +41,7 @@ public class AccountController(CampusDb db, UserManager<CampusUser> users, SignI
         if (!ModelState.IsValid)
             return View(input);
 
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var user = new CampusUser
         {
             DisplayName = input.DisplayName.Trim(), Email = input.Email.Trim(), UserName = input.Email.Trim()

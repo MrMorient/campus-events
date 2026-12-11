@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cems.Data;
 
-public class CampusDb(DbContextOptions<CampusDb> options) : IdentityDbContext<CampusUser>(options)
+public class CampusDb(DbContextOptions options) : IdentityDbContext<CampusUser>(options)
 {
     public DbSet<CampusEvent> Events => Set<CampusEvent>();
     public DbSet<Category> Categories => Set<Category>();

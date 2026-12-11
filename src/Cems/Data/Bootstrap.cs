@@ -17,7 +17,7 @@ public static class Bootstrap
         var roles = provider.GetRequiredService<RoleManager<IdentityRole>>();
         var users = provider.GetRequiredService<UserManager<CampusUser>>();
         await db.Database.MigrateAsync();
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
 
         foreach (var role in new[] { Roles.Participant, Roles.Organizer, Roles.Administrator })
             if (!await roles.RoleExistsAsync(role))

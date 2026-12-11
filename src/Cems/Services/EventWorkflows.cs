@@ -15,11 +15,9 @@ public class EventWorkflows(CampusDb db, TimeProvider clock)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
-    // With Microsoft.Data.Sqlite, BeginTransaction starts an immediate write transaction.
-    // Every event mutation and registration mutation uses this same locking boundary.
     public async Task<Outcome> Register(int eventId, string userId)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var item = await db.Events.Where(item => item.Id == eventId)
             .Select(item => new { item.Status, item.StartsAt, item.Capacity, Count = item.Registrations.Count,
                 Registered = item.Registrations.Any(registration => registration.UserId == userId) })
@@ -41,7 +39,7 @@ public class EventWorkflows(CampusDb db, TimeProvider clock)
 
     public async Task<Outcome> Withdraw(int eventId, string userId)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var registration = await db.Registrations.Include(item => item.Event)
             .SingleOrDefaultAsync(item => item.EventId == eventId && item.UserId == userId);
         if (registration is null)
@@ -63,7 +61,7 @@ public class EventWorkflows(CampusDb db, TimeProvider clock)
 
     private async Task<Outcome> ChangeStatus(IQueryable<CampusEvent> query, LifecycleAction action)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var item = await query.SingleOrDefaultAsync();
         if (item is null)
             return Outcome.Missing;

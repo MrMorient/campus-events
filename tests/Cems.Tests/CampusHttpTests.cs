@@ -5,6 +5,7 @@ using Cems.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -14,6 +15,7 @@ namespace Cems.Tests;
 public partial class CampusHttpTests : IAsyncLifetime
 {
     private readonly string directory = Path.Combine(Path.GetTempPath(), $"cems-{Guid.NewGuid():N}");
+    private string? testSqlConnection;
     private CampusFactory factory = null!;
     private const string Password = "CampusDemo!42";
 
@@ -39,6 +41,15 @@ public partial class CampusHttpTests : IAsyncLifetime
     {
         Environment.SetEnvironmentVariable("Campus__DataDirectory", directory);
         Environment.SetEnvironmentVariable("Campus__Demo", "true");
+        var sqlServer = Environment.GetEnvironmentVariable("CEMS_TEST_SQL_SERVER");
+        if (!string.IsNullOrWhiteSpace(sqlServer))
+        {
+            testSqlConnection = new SqlConnectionStringBuilder(sqlServer)
+            {
+                InitialCatalog = $"CemsTest_{Guid.NewGuid():N}"
+            }.ConnectionString;
+            Environment.SetEnvironmentVariable("ConnectionStrings__CampusSqlServer", testSqlConnection);
+        }
         factory = new CampusFactory();
         return Task.CompletedTask;
     }
@@ -46,7 +57,17 @@ public partial class CampusHttpTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await factory.DisposeAsync();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        if (testSqlConnection is not null)
+        {
+            Environment.SetEnvironmentVariable("ConnectionStrings__CampusSqlServer", null);
+            var options = new DbContextOptionsBuilder<SqlServerCampusDb>().UseSqlServer(testSqlConnection).Options;
+            await using var db = new SqlServerCampusDb(options);
+            await db.Database.EnsureDeletedAsync();
+        }
+        else
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        }
         if (Directory.Exists(directory))
             Directory.Delete(directory, recursive: true);
         Environment.SetEnvironmentVariable("Campus__DataDirectory", null);

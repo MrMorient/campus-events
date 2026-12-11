@@ -12,3 +12,6 @@
 .vscode/
 **/.vercel/
 deploy/vercel/vercel.json
+/publish/
+*.PublishSettings
+*.pubxml

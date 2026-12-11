@@ -18,39 +18,66 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.event != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 25
     environment: production
     env:
-      RELEASE_COMMIT: ${{ github.event.workflow_run.head_sha }}
       CEMS_ORIGIN_URL: ${{ vars.CEMS_ORIGIN_URL }}
       CEMS_PUBLIC_URL: ${{ vars.CEMS_PUBLIC_URL }}
-      RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
-      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
       - name: Check out the tested revision
         uses: actions/checkout@v6
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - name: Use Node.js
-        uses: actions/setup-node@v6
+      - name: Check deployment configuration
+        shell: pwsh
+        env:
+          SQL_CONNECTION: ${{ secrets.CEMS_SQL_CONNECTION }}
+          WEB_DEPLOY_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+        run: |
+          if (!$env:CEMS_ORIGIN_URL -or !$env:SQL_CONNECTION -or !$env:WEB_DEPLOY_PASSWORD) {
+            throw "Complete the MonsterASP.NET production settings in README.MD before deploying."
+          }
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish the IIS application
+        run: dotnet publish src/Cems/Cems.csproj -c Release --runtime win-x86 --self-contained false -o publish
+      - name: Deploy to MonsterASP.NET
+        shell: pwsh
+        env:
+          WEBSITE_NAME: ${{ secrets.WEBSITE_NAME }}
+          SERVER_COMPUTER_NAME: ${{ secrets.SERVER_COMPUTER_NAME }}
+          SERVER_USERNAME: ${{ secrets.SERVER_USERNAME }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+          CEMS_SQL_CONNECTION: ${{ secrets.CEMS_SQL_CONNECTION }}
+          CEMS_ADMIN_EMAIL: ${{ vars.CEMS_ADMIN_EMAIL }}
+          CEMS_ADMIN_PASSWORD: ${{ secrets.CEMS_ADMIN_PASSWORD }}
+        run: ./deploy/monsterasp/publish.ps1 -PublishDirectory publish
+      - name: Verify the ASP.NET origin
+        shell: bash
+        run: |
+          test "$(curl -fsS --retry 5 --retry-all-errors "${CEMS_ORIGIN_URL%/}/healthz")" = ok
+          curl -fsS --retry 5 --retry-all-errors "${CEMS_ORIGIN_URL%/}/Events" | grep -F 'Upcoming events'
+      - uses: actions/setup-node@v6
+        if: ${{ env.CEMS_PUBLIC_URL != '' }}
         with:
           node-version: "24"
-      - name: Deploy and check the MVC origin
+      - name: Deploy optional Vercel rewrites
+        if: ${{ env.CEMS_PUBLIC_URL != '' }}
+        shell: bash
         env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-        run: bash deploy/origin/release.sh
-      - name: Deploy Vercel rewrites
-        env:
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           node deploy/vercel/configure.mjs
           cd deploy/vercel
           npx --yes vercel@69.0.0 deploy --prod --yes --token "$VERCEL_TOKEN"
-      - name: Verify the public deployment
+      - name: Verify the Vercel URL
+        if: ${{ env.CEMS_PUBLIC_URL != '' }}
+        shell: bash
         run: |
           test "$(curl -fsS --retry 5 --retry-all-errors "${CEMS_PUBLIC_URL%/}/healthz")" = ok
-          curl -fsS --retry 5 --retry-all-errors "${CEMS_PUBLIC_URL%/}/Events" > /tmp/cems-catalog.html
-          grep -Fq 'Upcoming events' /tmp/cems-catalog.html
+          curl -fsS --retry 5 --retry-all-errors "${CEMS_PUBLIC_URL%/}/Events" | grep -F 'Upcoming events'

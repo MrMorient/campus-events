@@ -26,7 +26,7 @@ public class OrganizerController(CampusDb db, EventWorkflows workflow, TimeProvi
     [HttpPost]
     public async Task<IActionResult> Create([Bind(Prefix = "Form")] EventInput form)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         if (!await Valid(form))
             return await Editor(null, form);
 
@@ -57,7 +57,7 @@ public class OrganizerController(CampusDb db, EventWorkflows workflow, TimeProvi
     [HttpPost]
     public async Task<IActionResult> Edit(int id, [Bind(Prefix = "Form")] EventInput form)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.BeginWriteAsync();
         var item = await Owned.SingleOrDefaultAsync(item => item.Id == id);
         if (item is null)
             return NotFound();

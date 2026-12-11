@@ -9,18 +9,28 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-var data = Path.GetFullPath(builder.Configuration["Campus:DataDirectory"] ??
-    Path.Combine(builder.Environment.ContentRootPath, "App_Data"));
-Directory.CreateDirectory(data);
-var connection = new SqliteConnectionStringBuilder
+var keys = builder.Services.AddDataProtection().SetApplicationName("CEMS");
+var sqlServer = builder.Configuration.GetConnectionString("CampusSqlServer");
+if (!string.IsNullOrWhiteSpace(sqlServer))
 {
-    DataSource = Path.Combine(data, "campus.db"),
-    ForeignKeys = true,
-    DefaultTimeout = 10
-}.ToString();
-builder.Services.AddDbContext<CampusDb>(options => options.UseSqlite(connection));
-builder.Services.AddDataProtection().SetApplicationName("CEMS")
-    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(data, "keys")));
+    builder.Services.AddDbContext<SqlServerCampusDb>(options => options.UseSqlServer(sqlServer));
+    builder.Services.AddScoped<CampusDb>(services => services.GetRequiredService<SqlServerCampusDb>());
+    keys.PersistKeysToDbContext<SqlServerCampusDb>();
+}
+else
+{
+    var data = Path.GetFullPath(builder.Configuration["Campus:DataDirectory"] ??
+        Path.Combine(builder.Environment.ContentRootPath, "App_Data"));
+    Directory.CreateDirectory(data);
+    var connection = new SqliteConnectionStringBuilder
+    {
+        DataSource = Path.Combine(data, "campus.db"),
+        ForeignKeys = true,
+        DefaultTimeout = 10
+    }.ToString();
+    builder.Services.AddDbContext<CampusDb>(options => options.UseSqlite(connection));
+    keys.PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(data, "keys")));
+}
 builder.Services.AddIdentity<CampusUser, IdentityRole>(options =>
 {
     options.User.RequireUniqueEmail = true;
