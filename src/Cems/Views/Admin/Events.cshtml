@@ -1,0 +1,68 @@
+@model AdminEvents
+@{
+    ViewData["Title"] = "Event oversight";
+}
+<partial name="_AdminNav" />
+<div class="page-heading">
+    <div>
+        <h1>Event oversight</h1>
+        <p>@Model.Page.Total total events@if (Model.Page.Total > 0){<text> · Showing @Model.Page.First–@Model.Page.Last</text>}</p>
+    </div>
+    <form class="inline-form" asp-action="Events" method="get">
+        <div>
+            <label for="pageSize">Events per page</label>
+            <select id="pageSize" name="pageSize">
+                @foreach (var size in PageSlice.AllowedSizes)
+                {
+                    <option value="@size" selected="@(Model.Page.Size == size)">@size</option>
+                }
+            </select>
+        </div>
+        <button class="button outline" type="submit">Apply</button>
+    </form>
+</div>
+@if (Model.Events.Count == 0)
+{
+    <div class="empty"><h2>No events</h2><p>Events will appear here as organizers create them.</p></div>
+}
+else
+{
+    <div class="list">
+        @foreach (var item in Model.Events)
+        {
+            <article class="paper list-row">
+                <div>
+                    <span class="badge status-@item.Status">@item.Status</span>
+                    <h2>@item.Title</h2>
+                    <p class="muted">@item.Organizer · @item.StartsAt.ToString("MMM d, yyyy · HH:mm") UTC</p>
+                </div>
+                <div class="row-actions">
+                    @if (User.IsInRole(Roles.Organizer))
+                    {
+                        <a class="button outline" asp-controller="Organizer" asp-action="Roster" asp-route-id="@item.Id">Registrations</a>
+                    }
+                    @if (item.Status == EventStatus.Published && item.StartsAt > Model.Now)
+                    {
+                        <partial name="_ConfirmAction" model='new ConfirmAction("Admin", "Cancel", item.Id, "Cancel event", "Close this event to new registrations?", Model.Page.Number, Model.Page.Size)' />
+                    }
+                </div>
+            </article>
+        }
+    </div>
+    @if (Model.Page.Pages > 1)
+    {
+        <nav class="pagination" aria-label="Oversight result pages">
+            @if (Model.Page.Number > 1)
+            {
+                <a class="button outline" asp-action="Events" asp-route-page="1" asp-route-pageSize="@Model.Page.Size">First</a>
+                <a class="button outline" asp-action="Events" asp-route-page="@(Model.Page.Number - 1)" asp-route-pageSize="@Model.Page.Size" rel="prev">Previous</a>
+            }
+            <span aria-current="page">Page @Model.Page.Number of @Model.Page.Pages</span>
+            @if (Model.Page.Number < Model.Page.Pages)
+            {
+                <a class="button outline" asp-action="Events" asp-route-page="@(Model.Page.Number + 1)" asp-route-pageSize="@Model.Page.Size" rel="next">Next</a>
+                <a class="button outline" asp-action="Events" asp-route-page="@Model.Page.Pages" asp-route-pageSize="@Model.Page.Size">Last</a>
+            }
+        </nav>
+    }
+}

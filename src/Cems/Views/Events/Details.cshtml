@@ -1,0 +1,78 @@
+@model EventDetails
+@using System.Globalization
+@{
+    var item = Model.Event;
+    ViewData["Title"] = item.Title;
+    var eligible = item.Status == EventStatus.Published && Model.Upcoming && item.Remaining > 0;
+}
+<a class="back-link" asp-action="Index" asp-fragment="events"><span class="icon" aria-hidden="true">arrow_back</span> Explore events</a>
+<div class="details-grid">
+    <article class="paper detail">
+        <img class="detail-photo" src="~/images/@(item.Image).jpg" alt="">
+        <div class="detail-body">
+            <div class="badge-row">
+                <span class="badge category-@item.Image">@item.Category</span>
+                @if (item.Status != EventStatus.Published)
+                {
+                    <span class="badge status-@item.Status">@item.Status</span>
+                }
+            </div>
+            <h1>@item.Title</h1>
+            <p class="muted">Hosted by @item.Organizer</p>
+            <h2>About this event</h2>
+            <p class="description">@Model.Description</p>
+        </div>
+    </article>
+    <aside class="paper booking">
+        <h2>Event information</h2>
+        <dl class="info">
+            <dt><span class="icon" aria-hidden="true">calendar_month</span> Starts</dt>
+            <dd>@item.StartsAt.ToString("ddd, MMM d, yyyy · HH:mm", CultureInfo.InvariantCulture) UTC</dd>
+            <dt><span class="icon" aria-hidden="true">calendar_month</span> Ends</dt>
+            <dd>@Model.EndsAt.ToString("ddd, MMM d, yyyy · HH:mm", CultureInfo.InvariantCulture) UTC</dd>
+            <dt><span class="icon" aria-hidden="true">location_on</span> Location</dt>
+            <dd>@item.Location</dd>
+            <dt><span class="icon" aria-hidden="true">groups</span> Capacity</dt>
+            <dd>@item.Registered registered · @item.Capacity total</dd>
+        </dl>
+        @if (item.Status == EventStatus.Cancelled)
+        {
+            <p class="notice warning">This event has been cancelled.</p>
+        }
+        else if (item.Status == EventStatus.Draft)
+        {
+            <p class="notice warning">This event is a draft.</p>
+        }
+        else if (Model.Registered)
+        {
+            <p class="notice success">You’re registered.</p>
+            <a class="button outline full" asp-controller="Registrations" asp-action="Index">My registrations</a>
+        }
+        else if (!Model.Upcoming)
+        {
+            <p class="notice warning">Registration has closed.</p>
+        }
+        else if (item.Remaining <= 0)
+        {
+            <p class="notice warning">This event is full.</p>
+        }
+        @if (eligible && !Model.Registered)
+        {
+            <p class="availability"><span class="availability-dot" aria-hidden="true"></span>@item.Remaining places available</p>
+            @if (User.IsInRole(Roles.Participant))
+            {
+                <form asp-controller="Registrations" asp-action="Register" asp-route-id="@item.Id" method="post">
+                    <button class="button primary full" type="submit">Register for event</button>
+                </form>
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="button primary full" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Details", "Events", new { id = item.Id })">Sign in to register</a>
+            }
+            else
+            {
+                <p class="muted">Registration requires a participant account.</p>
+            }
+        }
+    </aside>
+</div>

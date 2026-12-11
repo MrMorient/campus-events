@@ -1,0 +1,30 @@
+@model Roster
+@{
+    ViewData["Title"] = $"Registrations for {Model.Title}";
+}
+<a class="back-link" asp-action="Index"><span class="icon" aria-hidden="true">arrow_back</span> My events</a>
+<div class="page-heading">
+    <div>
+        <h1>@Model.Title</h1>
+        <p>@Model.Participants.Count registered · @(Model.Capacity - Model.Participants.Count) places remaining · @Model.Capacity total</p>
+    </div>
+</div>
+<section aria-labelledby="roster-title">
+    <h2 id="roster-title">Current registrations</h2>
+    @if (Model.Participants.Count == 0)
+    {
+        <p class="empty">No participants have registered for this event.</p>
+    }
+    else
+    {
+        <div class="list">
+            @foreach (var person in Model.Participants)
+            {
+                <article class="paper list-row">
+                    <div><h3>@person.Name</h3><p class="muted">@person.Email</p></div>
+                    <p class="muted">@person.RegisteredAt.ToString("MMM d, yyyy · HH:mm") UTC</p>
+                </article>
+            }
+        </div>
+    }
+</section>

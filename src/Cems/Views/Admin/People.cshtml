@@ -1,0 +1,25 @@
+@model IReadOnlyList<UserRow>
+@{
+    ViewData["Title"] = "Organizer access";
+}
+<partial name="_AdminNav" />
+<div class="page-heading"><h1>Organizer access</h1></div>
+<div class="list">
+    @foreach (var person in Model)
+    {
+        <article class="paper list-row">
+            <div>
+                <h2>@person.Name</h2>
+                <p class="muted">@person.Email</p>
+                @if (person.Organizer)
+                {
+                    <span class="badge status-Published">Organizer</span>
+                }
+            </div>
+            <form asp-action="OrganizerAccess" asp-route-id="@person.Id" method="post">
+                <input type="hidden" name="grant" value="@((!person.Organizer).ToString().ToLowerInvariant())">
+                <button class="button @(person.Organizer ? "danger" : "outline")" type="submit">@(person.Organizer ? "Remove Organizer access" : "Grant Organizer access")</button>
+            </form>
+        </article>
+    }
+</div>

@@ -1,0 +1,8 @@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<nav class="tabs" aria-label="Administration">
+    <a asp-action="Events" aria-current="@(action == "Events" ? "page" : null)">Event oversight</a>
+    <a asp-action="People" aria-current="@(action == "People" ? "page" : null)">Organizer access</a>
+    <a asp-action="Categories" aria-current="@(action == "Categories" ? "page" : null)">Categories</a>
+</nav>

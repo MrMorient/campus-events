@@ -1,0 +1,36 @@
+@model CategoryEditor
+@{
+    ViewData["Title"] = "Categories";
+}
+<partial name="_AdminNav" />
+<div class="page-heading"><h1>Categories</h1></div>
+<div class="details-grid category-grid">
+    <div class="list">
+        @if (Model.Categories.Count == 0)
+        {
+            <p class="empty">No categories yet.</p>
+        }
+        @foreach (var category in Model.Categories)
+        {
+            <article class="paper list-row">
+                <h2>@category.Name</h2>
+                <div class="row-actions">
+                    <a asp-action="Categories" asp-route-id="@category.Id" class="button outline">Edit</a>
+                    <partial name="_ConfirmAction" model='new ConfirmAction("Admin", "DeleteCategory", category.Id, "Delete category", "Permanently delete this category?")' />
+                </div>
+            </article>
+        }
+    </div>
+    <section class="paper booking">
+        <h2>@(Model.Category is null ? "Create category" : "Edit category")</h2>
+        <form class="stack" asp-action="Categories" asp-route-id="@Model.Category?.Id" method="post">
+            <div asp-validation-summary="ModelOnly" class="validation"></div>
+            <div><label asp-for="Form.Name"></label><input asp-for="Form.Name"><span asp-validation-for="Form.Name"></span></div>
+            <button class="button primary" type="submit">@(Model.Category is null ? "Create category" : "Save category")</button>
+            @if (Model.Category is not null)
+            {
+                <a class="button outline" asp-action="Categories" asp-route-id="">Back to categories</a>
+            }
+        </form>
+    </section>
+</div>

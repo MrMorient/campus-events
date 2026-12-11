@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!deploy/
+!deploy/origin/
+!deploy/origin/start.sh
+!src/
+!src/Cems/
+!src/Cems/**
+src/Cems/bin/
+src/Cems/obj/
+src/Cems/App_Data/

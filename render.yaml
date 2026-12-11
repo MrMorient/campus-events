@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: cems-origin
+    runtime: docker
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: off
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    disk:
+      name: cems-data
+      mountPath: /var/lib/cems
+      sizeGB: 1
+    envVars:
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+      - key: Campus__AdminEmail
+        sync: false
+      - key: Campus__AdminPassword
+        sync: false

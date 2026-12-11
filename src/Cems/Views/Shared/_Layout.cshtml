@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f8f2">
+    <title>@ViewData["Title"] · Campus Events</title>
+    <link rel="stylesheet" href="~/site.css" asp-append-version="true">
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="frame header-inner">
+            <a class="brand" asp-controller="Events" asp-action="Index">
+                <span class="brand-icon icon" aria-hidden="true">calendar_month</span>
+                Campus<span class="brand-sub">Events</span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a asp-controller="Events" asp-action="Index" class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Events" ? "current" : "")">Explore</a>
+                @if (User.IsInRole(Roles.Participant))
+                {
+                    <a asp-controller="Registrations" asp-action="Index">My registrations</a>
+                }
+                @if (User.IsInRole(Roles.Organizer))
+                {
+                    <a asp-controller="Organizer" asp-action="Index">Organizer</a>
+                }
+                @if (User.IsInRole(Roles.Administrator))
+                {
+                    <a asp-controller="Admin" asp-action="Events">Admin</a>
+                }
+            </nav>
+            <div class="account-nav">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button class="button outline" type="submit">Sign out</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" class="login-link">Sign in</a>
+                    <a asp-controller="Account" asp-action="SignUp" class="button primary join">Create account</a>
+                }
+            </div>
+        </div>
+    </header>
+    <main id="main" class="frame main">
+        @if (TempData["Notice"] is string notice)
+        {
+            <p class="notice @TempData["NoticeStyle"]" role="status">@notice</p>
+        }
+        @RenderBody()
+    </main>
+    <footer class="site-footer">
+        <div class="frame footer-inner">
+            <a class="brand" asp-controller="Events" asp-action="Index">
+                <span class="brand-icon icon" aria-hidden="true">calendar_month</span>
+                Campus<span class="brand-sub">Events</span>
+            </a>
+            <span>Campus Events Management System</span>
+        </div>
+    </footer>
+</body>
+</html>

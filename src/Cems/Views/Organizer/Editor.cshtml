@@ -1,0 +1,27 @@
+@model EventEditor
+@{
+    var editing = Model.Id.HasValue;
+    ViewData["Title"] = editing ? "Edit event" : "Create event";
+}
+<a class="back-link" asp-action="Index"><span class="icon" aria-hidden="true">arrow_back</span> My events</a>
+<section class="paper editor">
+    <h1>@ViewData["Title"]</h1>
+    <form class="stack" asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <div><label asp-for="Form.Title"></label><input asp-for="Form.Title"><span asp-validation-for="Form.Title"></span></div>
+        <div><label asp-for="Form.Description"></label><textarea asp-for="Form.Description" rows="5"></textarea><span asp-validation-for="Form.Description"></span></div>
+        <div class="form-pair">
+            <div><label asp-for="Form.CategoryId"></label><select asp-for="Form.CategoryId" asp-items="Model.Categories"><option value="">Select a category</option></select><span asp-validation-for="Form.CategoryId"></span></div>
+            <div><label asp-for="Form.Location"></label><input asp-for="Form.Location"><span asp-validation-for="Form.Location"></span></div>
+        </div>
+        <div class="form-pair">
+            <div><label asp-for="Form.StartsAt"></label><input asp-for="Form.StartsAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"><span asp-validation-for="Form.StartsAt"></span></div>
+            <div><label asp-for="Form.EndsAt"></label><input asp-for="Form.EndsAt" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"><span asp-validation-for="Form.EndsAt"></span></div>
+        </div>
+        <div><label asp-for="Form.Capacity"></label><input asp-for="Form.Capacity" min="1"><span asp-validation-for="Form.Capacity"></span></div>
+        <div class="row-actions">
+            <button class="button primary" type="submit">@(editing ? "Save changes" : "Save draft")</button>
+            <a class="button outline" asp-action="Index">Back to events</a>
+        </div>
+    </form>
+</section>

@@ -1,0 +1,51 @@
+@model ManagedEvents
+@{
+    ViewData["Title"] = "Organizer events";
+}
+<div class="page-heading">
+    <h1>My events</h1>
+    <a class="button primary" asp-action="Create">Create event</a>
+</div>
+@if (Model.Events.Count == 0)
+{
+    <div class="empty"><h2>No events yet</h2><p>Create a draft to start planning an event.</p></div>
+}
+else
+{
+    <div class="list">
+        @foreach (var item in Model.Events)
+        {
+            <article class="paper list-row">
+                <div>
+                    <span class="badge status-@item.Status">@item.Status</span>
+                    <h2><a asp-controller="Events" asp-action="Details" asp-route-id="@item.Id">@item.Title</a></h2>
+                    <p class="muted">@item.StartsAt.ToString("MMM d, yyyy · HH:mm") UTC · @item.Registered / @item.Capacity registered</p>
+                </div>
+                <div class="row-actions">
+                    <a class="button outline" asp-action="Roster" asp-route-id="@item.Id">Registrations</a>
+                    @if (item.Status != EventStatus.Cancelled)
+                    {
+                        <a class="button outline" asp-action="Edit" asp-route-id="@item.Id">Edit</a>
+                    }
+                    @if (item.Status == EventStatus.Draft)
+                    {
+                        @if (item.StartsAt > Model.Now)
+                        {
+                            <form asp-action="Publish" asp-route-id="@item.Id" method="post">
+                                <button class="button primary" type="submit">Publish</button>
+                            </form>
+                        }
+                        @if (item.Registered == 0)
+                        {
+                            <partial name="_ConfirmAction" model='new ConfirmAction("Organizer", "Delete", item.Id, "Delete draft", "Permanently delete this draft?")' />
+                        }
+                    }
+                    @if (item.Status == EventStatus.Published && item.StartsAt > Model.Now)
+                    {
+                        <partial name="_ConfirmAction" model='new ConfirmAction("Organizer", "Cancel", item.Id, "Cancel event", "Close this event to new registrations?")' />
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}

@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/App_Data/
+**/TestResults/
+*.db
+*.db-shm
+*.db-wal
+*.user
+.env
+.env.*
+.vs/
+.vscode/
+**/.vercel/
+deploy/vercel/vercel.json

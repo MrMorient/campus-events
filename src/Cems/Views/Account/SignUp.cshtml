@@ -1,0 +1,18 @@
+@model SignUpInput
+@{
+    ViewData["Title"] = "Create account";
+}
+<section class="paper auth-panel">
+    <span class="brand-icon icon" aria-hidden="true">calendar_month</span>
+    <h1>Create an account</h1>
+    <form class="stack" method="post" asp-action="SignUp">
+        <input asp-for="ReturnUrl" type="hidden">
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <div><label asp-for="DisplayName"></label><input asp-for="DisplayName" autocomplete="name"><span asp-validation-for="DisplayName"></span></div>
+        <div><label asp-for="Email"></label><input asp-for="Email" autocomplete="username"><span asp-validation-for="Email"></span></div>
+        <div><label asp-for="Password"></label><input asp-for="Password" autocomplete="new-password" aria-describedby="password-hint"><small id="password-hint">Use 10 or more characters with uppercase, lowercase, a number, and a symbol.</small><span asp-validation-for="Password"></span></div>
+        <div><label asp-for="ConfirmPassword"></label><input asp-for="ConfirmPassword" autocomplete="new-password"><span asp-validation-for="ConfirmPassword"></span></div>
+        <button class="button primary full" type="submit">Create account</button>
+    </form>
+    <p>Already have an account? <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a></p>
+</section>

@@ -1,0 +1,31 @@
+@model ManagedEvents
+@{
+    ViewData["Title"] = "My registrations";
+}
+<div class="page-heading">
+    <h1>My registrations</h1>
+    <a class="button primary" asp-controller="Events" asp-action="Index" asp-fragment="events">Explore events</a>
+</div>
+@if (Model.Events.Count == 0)
+{
+    <div class="empty"><h2>No registrations yet</h2><p>Events you register for will appear here.</p></div>
+}
+else
+{
+    <div class="list">
+        @foreach (var item in Model.Events)
+        {
+            <article class="paper list-row">
+                <div>
+                    <span class="badge @(item.Status == EventStatus.Cancelled ? "status-Cancelled" : "status-Published")">@(item.Status == EventStatus.Cancelled ? "Event cancelled" : "Registered")</span>
+                    <h2><a asp-controller="Events" asp-action="Details" asp-route-id="@item.Id">@item.Title</a></h2>
+                    <p class="muted">@item.StartsAt.ToString("MMM d, yyyy · HH:mm") UTC · @item.Location</p>
+                </div>
+                @if (item.StartsAt > Model.Now)
+                {
+                    <partial name="_ConfirmAction" model='new ConfirmAction("Registrations", "Withdraw", item.Id, "Cancel registration", "Release your place at this event?")' />
+                }
+            </article>
+        }
+    </div>
+}

@@ -1,0 +1,16 @@
+@model LoginInput
+@{
+    ViewData["Title"] = "Sign in";
+}
+<section class="paper auth-panel">
+    <span class="brand-icon icon" aria-hidden="true">calendar_month</span>
+    <h1>Sign in</h1>
+    <form class="stack" method="post" asp-action="Login">
+        <input asp-for="ReturnUrl" type="hidden">
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <div><label asp-for="Email"></label><input asp-for="Email" autocomplete="username"><span asp-validation-for="Email"></span></div>
+        <div><label asp-for="Password"></label><input asp-for="Password" autocomplete="current-password"><span asp-validation-for="Password"></span></div>
+        <button class="button primary full" type="submit">Sign in</button>
+    </form>
+    <p>New to Campus Events? <a asp-action="SignUp" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a></p>
+</section>

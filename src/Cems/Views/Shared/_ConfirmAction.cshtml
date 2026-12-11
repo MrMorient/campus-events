@@ -1,0 +1,15 @@
+@model ConfirmAction
+<details class="confirm">
+    <summary class="button danger">@Model.Label</summary>
+    <div class="confirm-body">
+        <p>@Model.Prompt</p>
+        <form asp-controller="@Model.Controller" asp-action="@Model.Action" asp-route-id="@Model.Id" method="post">
+            @if (Model.Page.HasValue)
+            {
+                <input type="hidden" name="page" value="@Model.Page">
+                <input type="hidden" name="pageSize" value="@Model.PageSize">
+            }
+            <button class="button danger" type="submit">Confirm @Model.Label.ToLowerInvariant()</button>
+        </form>
+    </div>
+</details>

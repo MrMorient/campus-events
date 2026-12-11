@@ -1,0 +1,114 @@
+@model Catalog
+@using System.Globalization
+@{
+    ViewData["Title"] = "Explore events";
+    var filtered = !string.IsNullOrWhiteSpace(Model.Search) || Model.CategoryId.HasValue;
+}
+<section class="hero">
+    <div class="hero-content">
+        <h1>Find your next<br>campus event<span>.</span></h1>
+        <p>Discover workshops, live shows, and student gatherings happening right on campus.</p>
+        <a class="button hero-button" href="#events">Browse events <span class="icon" aria-hidden="true">arrow_forward</span></a>
+    </div>
+</section>
+
+<section id="events" class="catalog" aria-labelledby="catalog-title">
+    <form class="filters" asp-controller="Events" asp-action="Index" asp-fragment="events" method="get">
+        <div class="filter-search">
+            <label for="search">Find an event</label>
+            <div class="input-wrap">
+                <span class="icon" aria-hidden="true">search</span>
+                <input id="search" name="search" type="search" maxlength="160" value="@Model.Search" placeholder="Search by title or location">
+            </div>
+        </div>
+        <div class="filter-category">
+            <label for="categoryId">Category</label>
+            <div class="input-wrap">
+                <span class="icon" aria-hidden="true">sell</span>
+                <select id="categoryId" name="categoryId">
+                    <option value="">All categories</option>
+                    @foreach (var item in Model.Categories)
+                    {
+                        <option value="@item.Id" selected="@(Model.CategoryId == item.Id)">@item.Name</option>
+                    }
+                </select>
+                <span class="icon select-arrow" aria-hidden="true">expand_more</span>
+            </div>
+        </div>
+        <div class="filter-size">
+            <label for="pageSize">Per page</label>
+            <select id="pageSize" name="pageSize">
+                @foreach (var size in PageSlice.AllowedSizes)
+                {
+                    <option value="@size" selected="@(Model.Page.Size == size)">@size</option>
+                }
+            </select>
+        </div>
+        <button class="button primary filter-submit" type="submit">Search events</button>
+    </form>
+
+    <div class="section-heading">
+        <div>
+            <h2 id="catalog-title">@(filtered ? "Search results" : "Upcoming events")</h2>
+            <p>@Model.Page.Total matching @(Model.Page.Total == 1 ? "event" : "events")@if (Model.Page.Total > 0){<text> · Showing @Model.Page.First–@Model.Page.Last · Page @Model.Page.Number of @Model.Page.Pages</text>}</p>
+        </div>
+        @if (filtered)
+        {
+            <a class="button outline" asp-action="Index" asp-fragment="events">Clear filters</a>
+        }
+    </div>
+
+    @if (Model.Events.Count == 0)
+    {
+        <div class="empty">
+            <span class="icon" aria-hidden="true">calendar_month</span>
+            <h3>@(filtered ? "No events match your filters" : "No upcoming events")</h3>
+            <p>@(filtered ? "Try a different search term or category." : "Check back for new events.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="event-grid">
+        @foreach (var item in Model.Events)
+        {
+            <article class="event-card">
+                <a class="event-link" asp-action="Details" asp-route-id="@item.Id">
+                    <div class="card-photo">
+                        <img src="~/images/@(item.Image).jpg" alt="" width="380" height="170">
+                        <time class="date-tile" datetime="@item.StartsAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                            <span>@item.StartsAt.ToString("MMM", CultureInfo.InvariantCulture)</span>
+                            <strong>@item.StartsAt.Day</strong>
+                        </time>
+                    </div>
+                    <div class="card-main">
+                        <span class="badge category-@item.Image">@item.Category</span>
+                        <h3>@item.Title</h3>
+                        <p class="meta"><span class="icon" aria-hidden="true">calendar_month</span><time datetime="@item.StartsAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@item.StartsAt.ToString("ddd, MMM d · HH:mm", CultureInfo.InvariantCulture) UTC</time></p>
+                        <p class="meta"><span class="icon" aria-hidden="true">location_on</span>@item.Location</p>
+                        <div class="card-foot">
+                            <span class="availability"><span class="availability-dot" aria-hidden="true"></span>@(item.Remaining > 0 ? $"{item.Remaining} places left" : "Event full")</span>
+                            <span class="circle-link icon" aria-hidden="true">arrow_forward</span>
+                        </div>
+                    </div>
+                </a>
+            </article>
+        }
+        </div>
+        @if (Model.Page.Pages > 1)
+        {
+            <nav class="pagination" aria-label="Event results pages">
+                @if (Model.Page.Number > 1)
+                {
+                    <a class="button outline" asp-action="Index" asp-route-search="@Model.Search" asp-route-categoryId="@Model.CategoryId" asp-route-pageSize="@Model.Page.Size" asp-route-page="1" asp-fragment="events">First</a>
+                    <a class="button outline" asp-action="Index" asp-route-search="@Model.Search" asp-route-categoryId="@Model.CategoryId" asp-route-pageSize="@Model.Page.Size" asp-route-page="@(Model.Page.Number - 1)" asp-fragment="events" rel="prev"><span class="icon" aria-hidden="true">chevron_left</span> Previous</a>
+                }
+                <span aria-current="page">Page @Model.Page.Number of @Model.Page.Pages</span>
+                @if (Model.Page.Number < Model.Page.Pages)
+                {
+                    <a class="button outline" asp-action="Index" asp-route-search="@Model.Search" asp-route-categoryId="@Model.CategoryId" asp-route-pageSize="@Model.Page.Size" asp-route-page="@(Model.Page.Number + 1)" asp-fragment="events" rel="next">Next <span class="icon" aria-hidden="true">chevron_right</span></a>
+                    <a class="button outline" asp-action="Index" asp-route-search="@Model.Search" asp-route-categoryId="@Model.CategoryId" asp-route-pageSize="@Model.Page.Size" asp-route-page="@Model.Page.Pages" asp-fragment="events">Last</a>
+                }
+            </nav>
+        }
+    }
+</section>
